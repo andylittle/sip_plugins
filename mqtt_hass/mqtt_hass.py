@@ -683,7 +683,7 @@ class mqtt_hass_rain_delay_timer(mqtt_hass_system_param):
             category=u"config",
             icon=u"mdi:timer-cog-outline",
             min=0,
-            max=24,
+            max=1000,
             unit=u"h",
         )
         self._sd_param = u"rd"
