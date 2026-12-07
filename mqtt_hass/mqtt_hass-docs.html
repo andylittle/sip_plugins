@@ -162,6 +162,9 @@
 			<li>Diagnostic Entity: Running program (ID: sensor.<i>nameprefix</i>.running_program)</li>
 			HASS "Sensor entity" showing SIP Running program (Values: "Manual", "Run Once, or program number).
 			Zones controlled from HASS are shown as "Run Once" program.
+			<li>Diagnostic Entity: Effective water level (ID: sensor.<i>nameprefix</i>.effective_water_level)</li>
+			HASS "Sensor entity" showing the water level SIP actually applies to run times (%):
+			Water level adjust multiplied by all plugin adjustments (gv.sd "wl_*" entries, e.g. California monthly).
 		</ul>
 		<li>Devices: Zone (name: <i>nameprefix</i> - Z<i>xx</i> or <i>nameprefix</i> - <i>station name</i>)</li>
 		MQTT HASS plugin create one device per SIP station (zone).<br>
