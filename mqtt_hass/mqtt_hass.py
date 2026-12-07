@@ -10,6 +10,7 @@ import uuid
 import re
 import slugify as unicode_slug  # python-slugify package
 import socket
+import threading  # Delayed effective water level publish
 
 
 # local module imports
@@ -672,6 +673,9 @@ class mqtt_hass_system_param(mqtt_hass_base):
 
         self.set_sip_value(value)
         self.state_publish()
+        if self._gv_sd == u"wl":
+            # Water level set from HASS: effective water level changed too
+            hass._system[u"effective_water_level"].state_publish()
 
 
 class mqtt_hass_rain_delay_timer(mqtt_hass_system_param):
@@ -1256,6 +1260,14 @@ class mqtt_hass_to_sip:
         for k in self._zone.keys():
             self._zone[k].update_options()
 
+    def notify_new_day(self, name, **kw):
+        """Handle new day (also sent at SIP start): plugins such as California
+        monthly update their gv.sd "wl_*" adjustment on this signal, so publish
+        the effective water level shortly after, whatever the receiver order."""
+        threading.Timer(
+            5, self._system[u"effective_water_level"].state_publish
+        ).start()
+
     def notify_zone_states_change(self, name, **kw):
         """Handle Zone(s) state changed"""
         self._system[u"effective_water_level"].state_publish()
@@ -1298,6 +1310,9 @@ zone_names.connect(hass.notify_zones_options_change)
 
 zones_change = signal(u"zone_change")
 zones_change.connect(hass.notify_zone_states_change)
+
+new_day = signal(u"new_day")
+new_day.connect(hass.notify_new_day)
 
 rebooted = signal(u"rebooted")
 rebooted.connect(hass.notify_restart_after)
