@@ -21,6 +21,7 @@ from urls import urls  # Get access to SIP's URLs
 import web  # web.py framework
 from webpages import ProtectedPage  # Needed for security
 from helpers import stop_onrain  # For rain delay timer
+from helpers import plugin_adjustment  # For effective water level
 
 
 # Add new URLs to access classes in this plugin.
@@ -683,7 +684,7 @@ class mqtt_hass_rain_delay_timer(mqtt_hass_system_param):
             category=u"config",
             icon=u"mdi:timer-cog-outline",
             min=0,
-            max=24,
+            max=1000,
             unit=u"h",
         )
         self._sd_param = u"rd"
@@ -739,6 +740,22 @@ class mqtt_hass_running_program(mqtt_hass_system_param):
     def get_sip_value(self):
         """Return running program number or name"""
         return sip_program_to_name(gv.pon)
+
+
+class mqtt_hass_effective_water_level(mqtt_hass_system_param):
+    """MQTT HASS system sensor: effective water level = wl x plugin wl_* adjustments"""
+
+    def __init__(self):
+        super().__init__(
+            name=u"effective_water_level",
+            component=u"sensor",
+            category=u"diagnostic",
+            icon=u"mdi:water-percent",
+            unit=u"%",
+        )
+
+    def get_sip_value(self):
+        return int(round(gv.sd[u"wl"] * plugin_adjustment()))
 
 
 # MQTT HASS zone class
@@ -1114,6 +1131,8 @@ class mqtt_hass_to_sip:
 
         self._system[u"running_program"] = mqtt_hass_running_program()
 
+        self._system[u"effective_water_level"] = mqtt_hass_effective_water_level()
+
         self.system_start_publish()
 
     def system_discovery_publish(self):
@@ -1217,7 +1236,7 @@ class mqtt_hass_to_sip:
 
     def notify_system_options_change(self, name, **kw):
         """Handle SIP options from main web page"""
-        for k in [u"enable", u"mode", u"rain_delay_timer", u"water_level_adjust"]:
+        for k in [u"enable", u"mode", u"rain_delay_timer", u"water_level_adjust", u"effective_water_level"]:
             self._system[k].state_publish()
 
     def notify_rain_change(self, name, **kw):
@@ -1239,6 +1258,7 @@ class mqtt_hass_to_sip:
 
     def notify_zone_states_change(self, name, **kw):
         """Handle Zone(s) state changed"""
+        self._system[u"effective_water_level"].state_publish()
         for k in self._zone.keys():
             self._zone[k].state_publish()
 
